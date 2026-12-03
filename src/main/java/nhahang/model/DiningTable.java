@@ -32,9 +32,16 @@ public class DiningTable {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    public boolean isFree() { return "FREE".equalsIgnoreCase(status); }
-    public String getStatusText() { return isFree() ? "Trống" : "Có khách"; }
+   public boolean isFree() {
+        return "TRONG".equalsIgnoreCase(status);
+    }
+
+    public String getStatusText() {
+        return isFree() ? "Trống" : "Có khách";
+    }
 
     @Override
-    public String toString() { return name + " (" + area + " - " + seats + " ghế)"; }
+    public String toString() {
+        return name + " (" + area + " - " + seats + " ghế)";
+    }
 }
