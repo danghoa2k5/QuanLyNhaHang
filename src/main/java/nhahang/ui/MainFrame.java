@@ -16,6 +16,8 @@ public class MainFrame extends javax.swing.JFrame {
     private CategoryPanel categoryPanel;
     private DishPanel dishPanel;
     private OrderPanel orderPanel;
+    private InvoiceHistoryPanel invoicePanel;
+
     // Cac phan sau khai bao them cac man hinh o day, VD: private CategoryPanel categoryPanel;
 
     /**
@@ -43,6 +45,28 @@ public class MainFrame extends javax.swing.JFrame {
             mnuQuanLy.setVisible(false);
             mnuBaoCao.setVisible(false);
         }
+             // (Phan 6, 7) Tab dung chung cho ca ADMIN va STAFF
+            orderPanel = new OrderPanel(user);
+            tabChinh.addTab("Sơ đồ bàn & Gọi món", orderPanel);
+            invoicePanel = new InvoiceHistoryPanel();
+            tabChinh.addTab("Lịch sử hóa đơn", invoicePanel);
+
+          if (user.isAdmin()) {
+            categoryPanel = new CategoryPanel();
+            tabChinh.addTab("Danh mục món", categoryPanel);
+            dishPanel = new DishPanel();
+            tabChinh.addTab("Quản lý món", dishPanel);
+        }
+          else {
+            // Nhan vien khong duoc vao menu Quan ly va Bao cao
+            mnuQuanLy.setVisible(false);
+            mnuBaoCao.setVisible(false);
+        }
+
+            tabChinh.addChangeListener(e -> lamMoiTab());
+            mniBanHang.addActionListener(e -> moTab(orderPanel));
+            mniHoaDon.addActionListener(e -> moTab(invoicePanel));
+
         setSize(1200, 720);
         setLocationRelativeTo(null);
     }
@@ -54,6 +78,8 @@ public class MainFrame extends javax.swing.JFrame {
         if (c == categoryPanel) categoryPanel.loadData();
         if (c == dishPanel) dishPanel.loadData();
         if (c == orderPanel) orderPanel.loadData();
+        if (c == invoicePanel) invoicePanel.loadData();
+
         // Cac phan sau them: if (c == categoryPanel) categoryPanel.loadData();
     }
 
