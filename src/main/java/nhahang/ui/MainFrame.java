@@ -67,6 +67,13 @@ public class MainFrame extends javax.swing.JFrame {
 
         setSize(1200, 720);
         setLocationRelativeTo(null);
+                addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                thoat();
+            }
+        });
+
     }
 
     /** Moi khi chuyen tab thi tai lai du lieu moi nhat cua tab do. */
@@ -234,10 +241,12 @@ public class MainFrame extends javax.swing.JFrame {
 
     private void mniDangXuatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_mniDangXuatActionPerformed
         // TODO add your handling code here:
+        dangXuat();
     }//GEN-LAST:event_mniDangXuatActionPerformed
 
     private void mniThoatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_mniThoatActionPerformed
         // TODO add your handling code here:
+        thoat();
     }//GEN-LAST:event_mniThoatActionPerformed
 
     private void mniDanhMucActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_mniDanhMucActionPerformed
@@ -253,7 +262,14 @@ public class MainFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_mnuTroGiupActionPerformed
 
     private void mniGioiThieuActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_mniGioiThieuActionPerformed
-        // TODO add your handling code here:
+        // TODO add your handling code here:                                            
+        UiUtil.info(this,
+                "PHẦN MỀM QUẢN LÝ NHÀ HÀNG / CÀ PHÊ\n\n"
+                + "• Phiên bản: 1.0\n"
+                + "• Công nghệ: Java Swing + MySQL (JDBC)\n"
+                + "• Chức năng chính: Quản lý danh mục, món ăn, sơ đồ bàn,\n"
+                + "  gọi món - thanh toán, lịch sử hóa đơn và thống kê doanh thu.");
+
     }//GEN-LAST:event_mniGioiThieuActionPerformed
 
     private void mniMonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_mniMonActionPerformed
