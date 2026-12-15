@@ -4,8 +4,15 @@
  */
 package nhahang.ui;
 
+import java.awt.Image;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.ImageIcon;
+import javax.swing.JFileChooser;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 import nhahang.model.Category;
 import nhahang.model.Dish;
@@ -13,30 +20,40 @@ import nhahang.service.CategoryManager;
 import nhahang.service.DishManager;
 import nhahang.util.Validator;
 
-/**
- *
- * @author Admiin
- */
 public class DishPanel extends javax.swing.JPanel {
 
-    /**
-     * Creates new form DishPanel
-     */
     private final DishManager dishManager = new DishManager();
     private final CategoryManager categoryManager = new CategoryManager();
     private DefaultTableModel model;
-    private List<Dish> dsMon = new ArrayList<>();          // danh sách món đang hiển thị trên bảng
-    private List<Category> dsDanhMuc = new ArrayList<>();  // cùng thứ tự với cboDanhMuc
+    private List<Dish> dsMon = new ArrayList<>();
+    private List<Category> dsDanhMuc = new ArrayList<>();
     private Dish monDangChon = null;
+    private String tenAnh = null; // Lưu tên file ảnh của món đang chọn/nhập
 
-    /**
-     * Creates new form DishPanel
-     */
     public DishPanel() {
         initComponents();
         model = (DefaultTableModel) tblMon.getModel();
-        UiUtil.setupTable(tblMon, 3);   // cột 3 = Đơn giá (tự định dạng tiền và căn phải)
+        UiUtil.setupTable(tblMon, 3);
+        hienThiAnh(null);
         loadData();
+    }
+
+    /** Co giãn và hiển thị ảnh từ thư mục images/ lên khung lblHinhAnh. */
+    private void hienThiAnh(String fileName) {
+        lblHinhAnh.setText("");
+        lblHinhAnh.setIcon(null);
+        if (fileName == null || fileName.trim().isEmpty()) {
+            lblHinhAnh.setText("Chưa có ảnh");
+            return;
+        }
+        File file = new File("images", fileName);
+        if (file.exists()) {
+            ImageIcon icon = new ImageIcon(file.getAbsolutePath());
+            Image img = icon.getImage().getScaledInstance(140, 140, Image.SCALE_SMOOTH);
+            lblHinhAnh.setIcon(new ImageIcon(img));
+        } else {
+            lblHinhAnh.setText("Không thấy ảnh");
+        }
     }
 
     /** Tải lại danh mục (JComboBox) và danh sách món (JTable). */
@@ -109,7 +126,7 @@ public class DishPanel extends javax.swing.JPanel {
         loadData();
     }
 
-    /** Click vào 1 dòng trên bảng -> đưa dữ liệu lên ô nhập. */
+    /** Click vào 1 dòng trên bảng -> đưa dữ liệu và ảnh lên form. */
     private void hienThiLenForm() {
         int row = UiUtil.selectedModelRow(tblMon);
         if (row < 0) return;
@@ -121,9 +138,11 @@ public class DishPanel extends javax.swing.JPanel {
         for (int i = 0; i < dsDanhMuc.size(); i++) {
             if (dsDanhMuc.get(i).getId() == monDangChon.getCategoryId()) cboDanhMuc.setSelectedIndex(i);
         }
+        tenAnh = monDangChon.getImage();
+        hienThiAnh(tenAnh);
     }
 
-    /** Đọc và kiểm tra dữ liệu trên form, trả về đối tượng Dish. */
+    /** Đọc và kiểm tra dữ liệu trên form, trả về đối tượng Dish kèm tên ảnh. */
     private Dish docForm(int id) {
         String ma = Validator.requireCode(txtMaMon.getText(), "Mã món");
         String ten = Validator.requireText(txtTenMon.getText(), "Tên món", 100);
@@ -134,7 +153,10 @@ public class DishPanel extends javax.swing.JPanel {
         long gia = Validator.requireLong(txtDonGia.getText(), "Đơn giá", 0);
         if (gia > 100_000_000) throw new IllegalArgumentException("Đơn giá quá lớn.");
         String trangThai = cboTrangThai.getSelectedIndex() == 0 ? Dish.DANG_BAN : Dish.NGUNG_BAN;
-        return new Dish(id, ma, ten, dm.getId(), dm.getName(), gia, trangThai);
+
+        Dish d = new Dish(id, ma, ten, dm.getId(), dm.getName(), gia, trangThai);
+        d.setImage(tenAnh);
+        return d;
     }
 
     private void themMon() {
@@ -184,6 +206,8 @@ public class DishPanel extends javax.swing.JPanel {
 
     private void lamMoiForm() {
         monDangChon = null;
+        tenAnh = null;
+        hienThiAnh(null);
         txtMaMon.setText("");
         txtTenMon.setText("");
         txtDonGia.setText("");
@@ -191,6 +215,7 @@ public class DishPanel extends javax.swing.JPanel {
         tblMon.clearSelection();
         txtMaMon.requestFocus();
     }
+
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
@@ -209,6 +234,8 @@ public class DishPanel extends javax.swing.JPanel {
         btnSua = new javax.swing.JButton();
         btnXoa = new javax.swing.JButton();
         btnLamMoi = new javax.swing.JButton();
+        lblHinhAnh = new javax.swing.JLabel();
+        btnChonAnh = new javax.swing.JButton();
         lblTongSo = new javax.swing.JLabel();
         pnlTimKiem = new javax.swing.JPanel();
         lblTuKhoa = new javax.swing.JLabel();
@@ -287,36 +314,56 @@ public class DishPanel extends javax.swing.JPanel {
             }
         });
 
+        lblHinhAnh.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblHinhAnh.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        lblHinhAnh.setMaximumSize(new java.awt.Dimension(140, 140));
+        lblHinhAnh.setMinimumSize(new java.awt.Dimension(140, 140));
+        lblHinhAnh.setPreferredSize(new java.awt.Dimension(140, 140));
+
+        btnChonAnh.setText("Chọn ảnh");
+        btnChonAnh.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnChonAnhActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout pnlThongTinLayout = new javax.swing.GroupLayout(pnlThongTin);
         pnlThongTin.setLayout(pnlThongTinLayout);
         pnlThongTinLayout.setHorizontalGroup(
             pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlThongTinLayout.createSequentialGroup()
-                .addGap(33, 33, 33)
-                .addGroup(pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblMaMon)
-                    .addComponent(lblDanhMuc)
-                    .addComponent(lblTenMon)
-                    .addComponent(lblDonGia)
-                    .addComponent(lblTrangThai))
-                .addGap(37, 37, 37)
-                .addGroup(pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(cboTrangThai, 0, 216, Short.MAX_VALUE)
-                    .addComponent(txtTenMon)
-                    .addComponent(txtMaMon)
-                    .addComponent(cboDanhMuc, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(txtDonGia))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addGroup(pnlThongTinLayout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(btnThem)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 20, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 85, Short.MAX_VALUE)
                 .addComponent(btnSua)
                 .addGap(18, 18, 18)
                 .addComponent(btnXoa)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(btnLamMoi)
                 .addGap(15, 15, 15))
+            .addGroup(pnlThongTinLayout.createSequentialGroup()
+                .addGroup(pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlThongTinLayout.createSequentialGroup()
+                        .addGap(33, 33, 33)
+                        .addGroup(pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(lblMaMon)
+                            .addComponent(lblDanhMuc)
+                            .addComponent(lblTenMon)
+                            .addComponent(lblDonGia)
+                            .addComponent(lblTrangThai))
+                        .addGap(37, 37, 37)
+                        .addGroup(pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(cboTrangThai, 0, 216, Short.MAX_VALUE)
+                            .addComponent(txtTenMon)
+                            .addComponent(txtMaMon)
+                            .addComponent(cboDanhMuc, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(txtDonGia)))
+                    .addGroup(pnlThongTinLayout.createSequentialGroup()
+                        .addGap(21, 21, 21)
+                        .addComponent(lblHinhAnh, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)
+                        .addComponent(btnChonAnh)))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         pnlThongTinLayout.setVerticalGroup(
             pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -341,7 +388,11 @@ public class DishPanel extends javax.swing.JPanel {
                 .addGroup(pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblTrangThai)
                     .addComponent(cboTrangThai, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 27, Short.MAX_VALUE)
+                .addGap(33, 33, 33)
+                .addGroup(pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblHinhAnh, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnChonAnh))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 23, Short.MAX_VALUE)
                 .addGroup(pnlThongTinLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnThem)
                     .addComponent(btnSua)
@@ -423,17 +474,17 @@ public class DishPanel extends javax.swing.JPanel {
                 .addGap(12, 12, 12)
                 .addGroup(pnlTimKiemLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addGroup(pnlTimKiemLayout.createSequentialGroup()
-                        .addComponent(btnTimKiem)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED))
-                    .addGroup(pnlTimKiemLayout.createSequentialGroup()
                         .addComponent(txtGiaTu)
                         .addGap(18, 18, 18)
                         .addComponent(lblGiaDen)
                         .addGap(43, 43, 43))
                     .addGroup(pnlTimKiemLayout.createSequentialGroup()
-                        .addComponent(txtTuKhoa, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(lblTkDanhMuc)
+                        .addGroup(pnlTimKiemLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(btnTimKiem)
+                            .addGroup(pnlTimKiemLayout.createSequentialGroup()
+                                .addComponent(txtTuKhoa, javax.swing.GroupLayout.PREFERRED_SIZE, 118, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                .addComponent(lblTkDanhMuc)))
                         .addGap(12, 12, 12)))
                 .addGroup(pnlTimKiemLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(pnlTimKiemLayout.createSequentialGroup()
@@ -607,8 +658,34 @@ public class DishPanel extends javax.swing.JPanel {
         timKiem();
     }//GEN-LAST:event_txtTuKhoaActionPerformed
 
+    private void btnChonAnhActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnChonAnhActionPerformed
+        // TODO add your handling code here:
+                JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Chọn ảnh món ăn");
+        chooser.setFileFilter(new FileNameExtensionFilter("Hình ảnh (JPG, PNG)", "jpg", "jpeg", "png"));
+
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try {
+                File fileGoc = chooser.getSelectedFile();
+                tenAnh = fileGoc.getName();
+
+                File thuMuc = new File("images");
+                if (!thuMuc.exists()) thuMuc.mkdirs();
+
+                Files.copy(fileGoc.toPath(), new File(thuMuc, tenAnh).toPath(),
+                        StandardCopyOption.REPLACE_EXISTING);
+
+                hienThiAnh(tenAnh);
+            } catch (Exception ex) {
+                UiUtil.showError(this, ex);
+            }
+        }
+
+    }//GEN-LAST:event_btnChonAnhActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnChonAnh;
     private javax.swing.JButton btnHienTatCa;
     private javax.swing.JButton btnLamMoi;
     private javax.swing.JButton btnSua;
@@ -625,6 +702,7 @@ public class DishPanel extends javax.swing.JPanel {
     private javax.swing.JLabel lblDonGia;
     private javax.swing.JLabel lblGiaDen;
     private javax.swing.JLabel lblGiaTu;
+    private javax.swing.JLabel lblHinhAnh;
     private javax.swing.JLabel lblMaMon;
     private javax.swing.JLabel lblTenMon;
     private javax.swing.JLabel lblTkDanhMuc;
