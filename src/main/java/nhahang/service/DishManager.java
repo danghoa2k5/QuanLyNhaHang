@@ -4,10 +4,6 @@
  */
 package nhahang.service;
 
-/**
- *
- * @author Admiin
- */
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -26,9 +22,11 @@ public class DishManager {
 
     /** Chuyển 1 dòng ResultSet thành đối tượng Dish. */
     private Dish map(ResultSet rs) throws SQLException {
-        return new Dish(rs.getInt("id"), rs.getString("code"), rs.getString("name"),
+        Dish d = new Dish(rs.getInt("id"), rs.getString("code"), rs.getString("name"),
                 rs.getInt("category_id"), rs.getString("category_name"),
                 rs.getLong("price"), rs.getString("status"));
+        d.setImage(rs.getString("image"));
+        return d;
     }
 
     /** Lấy toàn bộ món ăn. */
@@ -72,7 +70,7 @@ public class DishManager {
 
     /** Thêm món mới (mã món không được trùng - ràng buộc UNIQUE). */
     public void add(Dish d) throws SQLException {
-        String sql = "INSERT INTO dishes(code, name, category_id, price, status) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO dishes(code, name, category_id, price, status, image) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, d.getCode());
@@ -80,13 +78,14 @@ public class DishManager {
             ps.setInt(3, d.getCategoryId());
             ps.setLong(4, d.getPrice());
             ps.setString(5, d.getStatus());
+            ps.setString(6, d.getImage());
             ps.executeUpdate();
         }
     }
 
     /** Cập nhật món theo id. */
     public void update(Dish d) throws SQLException {
-        String sql = "UPDATE dishes SET code = ?, name = ?, category_id = ?, price = ?, status = ? WHERE id = ?";
+        String sql = "UPDATE dishes SET code = ?, name = ?, category_id = ?, price = ?, status = ?, image = ? WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, d.getCode());
@@ -94,7 +93,8 @@ public class DishManager {
             ps.setInt(3, d.getCategoryId());
             ps.setLong(4, d.getPrice());
             ps.setString(5, d.getStatus());
-            ps.setInt(6, d.getId());
+            ps.setString(6, d.getImage());
+            ps.setInt(7, d.getId());
             ps.executeUpdate();
         }
     }
@@ -108,3 +108,4 @@ public class DishManager {
         }
     }
 }
+

@@ -1,31 +1,20 @@
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package nhahang.ui;
 
-import java.awt.BorderLayout;
+
 import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
+import java.io.File;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTable;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JFileChooser;
 import javax.swing.table.DefaultTableModel;
 import nhahang.model.DiningTable;
 import nhahang.model.Order;
@@ -33,168 +22,52 @@ import nhahang.model.OrderItem;
 import nhahang.service.OrderManager;
 import nhahang.service.TableManager;
 
-/**
- * Màn hình LỊCH SỬ HÓA ĐƠN (Phần 7): tra cứu, xem chi tiết món và in lại hóa đơn.
- */
-public class InvoiceHistoryPanel extends JPanel {
 
-    private final OrderManager orderManager = new OrderManager();
-    private final TableManager tableManager = new TableManager();
 
-    private JTextField txtTuNgay;
-    private JTextField txtDenNgay;
-    private JComboBox<Object> cboBan;
-    private JComboBox<String> cboTrangThai;
-    private JTextField txtThuNgan;
-    private JButton btnTimKiem;
-    private JButton btnLamMoi;
+// --> XÓA TOÀN BỘ ĐOẠN BỊ LẶP NÀY (từ dòng "public class..." đầu tiên đến hết dấu "}" của constructor thứ nhất):
+public class InvoiceHistoryPanel extends javax.swing.JPanel {
 
-    private JTable tblHoaDon;
-    private DefaultTableModel modelHoaDon;
-    private JLabel lblTongHoaDon;
-    private JLabel lblTongDoanhThu;
-
-    private JTable tblChiTiet;
-    private DefaultTableModel modelChiTiet;
-    private JLabel lblTieuDeChiTiet;
-    private JButton btnInLai;
-
+    // 1. Khai báo các lớp xử lý dữ liệu (Service) và danh sách lưu tạm
+    private OrderManager orderManager = new OrderManager();
+    private TableManager tableManager = new TableManager();
+    private List<DiningTable> dsBan = new ArrayList<>();
     private List<Order> dsHoaDon = new ArrayList<>();
-    private List<OrderItem> dsChiTiet = new ArrayList<>();
-    private Order hoaDonDangChon = null;
+
+    private DefaultTableModel modelHoaDon;
+    private DefaultTableModel modelChiTiet;
 
     public InvoiceHistoryPanel() {
-        initUI();
+        initComponents();
+
+        // Lấy model của 2 bảng để thêm/xóa dòng
+        modelHoaDon = (DefaultTableModel) tblHoaDon.getModel();
+        modelChiTiet = (DefaultTableModel) tblChiTiet.getModel();
+
+        // Căn chỉnh độ rộng các ô nhập và định dạng cột tiền
+        txtTuNgay.setColumns(9);
+        txtDenNgay.setColumns(9);
+        txtNhanVien.setColumns(12);
+        UiUtil.setupTable(tblHoaDon, 5, 6);
+        UiUtil.setupTable(tblChiTiet, 2, 3);
+
+        // Nạp danh sách trạng thái cố định
+        cboTrangThai.setModel(new DefaultComboBoxModel<>(
+                new String[]{"Tất cả", "Đã thanh toán", "Đã hủy", "Chưa thanh toán"}));
+
         loadData();
     }
+// <--- DỪNG XÓA Ở ĐÂY (giữ lại dòng "public class InvoiceHistoryPanel..." thứ hai ngay bên dưới)
 
-    private void initUI() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+    
 
-        // 1. KHUNG BỘ LỌC (NORTH)
-        JPanel pnlFilter = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
-        pnlFilter.setBorder(BorderFactory.createTitledBorder("Tìm kiếm & Lọc hóa đơn"));
-
-        pnlFilter.add(new JLabel("Từ ngày (dd/MM/yyyy):"));
-        txtTuNgay = new JTextField(9);
-        pnlFilter.add(txtTuNgay);
-
-        pnlFilter.add(new JLabel("Đến ngày:"));
-        txtDenNgay = new JTextField(9);
-        pnlFilter.add(txtDenNgay);
-
-        pnlFilter.add(new JLabel("Bàn:"));
-        cboBan = new JComboBox<>();
-        cboBan.setPreferredSize(new Dimension(130, 26));
-        pnlFilter.add(cboBan);
-
-        pnlFilter.add(new JLabel("Trạng thái:"));
-        cboTrangThai = new JComboBox<>(new String[]{"Tất cả", "Đã thanh toán", "Đã hủy", "Chưa thanh toán"});
-        pnlFilter.add(cboTrangThai);
-
-        pnlFilter.add(new JLabel("Thu ngân:"));
-        txtThuNgan = new JTextField(11);
-        pnlFilter.add(txtThuNgan);
-
-        btnTimKiem = new JButton("Tìm kiếm");
-        btnTimKiem.setBackground(new Color(111, 78, 55));
-        btnTimKiem.setForeground(Color.WHITE);
-        btnTimKiem.addActionListener(e -> timKiem());
-        pnlFilter.add(btnTimKiem);
-
-        btnLamMoi = new JButton("Làm mới");
-        btnLamMoi.addActionListener(e -> resetVaTaiLai());
-        pnlFilter.add(btnLamMoi);
-
-        add(pnlFilter, BorderLayout.NORTH);
-
-        // 2. BẢNG DANH SÁCH HÓA ĐƠN (TRÁI)
-        JPanel pnlLeft = new JPanel(new BorderLayout(5, 5));
-        pnlLeft.setBorder(BorderFactory.createTitledBorder("Danh sách hóa đơn"));
-
-        modelHoaDon = new DefaultTableModel(
-                new String[]{"Mã HĐ", "Bàn", "Thu ngân", "Giờ vào", "Giờ ra", "Giảm (%)", "Tổng tiền", "Trạng thái"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        tblHoaDon = new JTable(modelHoaDon);
-        tblHoaDon.setRowHeight(26);
-        tblHoaDon.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tblHoaDon.getTableHeader().setReorderingAllowed(false);
-        UiUtil.setupTable(tblHoaDon, 5, 6);
-
-        tblHoaDon.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                chonHoaDon();
-            }
-        });
-
-        pnlLeft.add(new JScrollPane(tblHoaDon), BorderLayout.CENTER);
-
-        JPanel pnlSummary = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 6));
-        lblTongHoaDon = new JLabel("Tổng số hóa đơn: 0");
-        lblTongHoaDon.setFont(new Font("Segoe UI", Font.BOLD, 13));
-
-        lblTongDoanhThu = new JLabel("Doanh thu đã thanh toán: 0 đ");
-        lblTongDoanhThu.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblTongDoanhThu.setForeground(new Color(229, 57, 53));
-
-        pnlSummary.add(lblTongHoaDon);
-        pnlSummary.add(lblTongDoanhThu);
-        pnlLeft.add(pnlSummary, BorderLayout.SOUTH);
-
-        // 3. BẢNG CHI TIẾT MÓN CỦA HÓA ĐƠN (PHẢI)
-        JPanel pnlRight = new JPanel(new BorderLayout(5, 5));
-        pnlRight.setBorder(BorderFactory.createTitledBorder("Chi tiết hóa đơn"));
-
-        lblTieuDeChiTiet = new JLabel("Chọn một hóa đơn bên trái để xem chi tiết");
-        lblTieuDeChiTiet.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblTieuDeChiTiet.setForeground(new Color(111, 78, 55));
-        lblTieuDeChiTiet.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
-        pnlRight.add(lblTieuDeChiTiet, BorderLayout.NORTH);
-
-        modelChiTiet = new DefaultTableModel(
-                new String[]{"STT", "Tên món", "Số lượng", "Đơn giá", "Thành tiền"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        tblChiTiet = new JTable(modelChiTiet);
-        tblChiTiet.setRowHeight(25);
-        tblChiTiet.getTableHeader().setReorderingAllowed(false);
-        UiUtil.setupTable(tblChiTiet, 3, 4);
-        pnlRight.add(new JScrollPane(tblChiTiet), BorderLayout.CENTER);
-
-        JPanel pnlRightBottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
-        btnInLai = new JButton("In lại hóa đơn");
-        btnInLai.setBackground(new Color(76, 175, 80));
-        btnInLai.setForeground(Color.WHITE);
-        btnInLai.addActionListener(e -> inLaiHoaDon());
-        pnlRightBottom.add(btnInLai);
-        pnlRight.add(pnlRightBottom, BorderLayout.SOUTH);
-
-        // CHIA ĐÔI MÀN HÌNH
-        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, pnlLeft, pnlRight);
-        splitPane.setResizeWeight(0.62);
-        splitPane.setDividerLocation(720);
-        add(splitPane, BorderLayout.CENTER);
-    }
-
-    /** Tải lại danh sách bàn và toàn bộ hóa đơn mới nhất. */
+    // Hàm 1: Nạp danh sách bàn vào ComboBox và tải toàn bộ hóa đơn
     public void loadData() {
         try {
-            Object banCu = cboBan.getSelectedItem();
+            dsBan = tableManager.getAll(null);
             cboBan.removeAllItems();
             cboBan.addItem("Tất cả");
-            for (DiningTable t : tableManager.getAll(null)) {
-                cboBan.addItem(t);
-            }
-            if (banCu != null) {
-                cboBan.setSelectedItem(banCu);
+            for (DiningTable ban : dsBan) {
+                cboBan.addItem(ban.getName());
             }
         } catch (Exception ex) {
             UiUtil.showError(this, ex);
@@ -202,133 +75,344 @@ public class InvoiceHistoryPanel extends JPanel {
         timKiem();
     }
 
-    private void resetVaTaiLai() {
-        txtTuNgay.setText("");
-        txtDenNgay.setText("");
-        cboBan.setSelectedIndex(0);
-        cboTrangThai.setSelectedIndex(0);
-        txtThuNgan.setText("");
-        loadData();
-    }
-
-    private LocalDate parseDate(String text, String fieldName) {
-        String s = text == null ? "" : text.trim();
-        if (s.isEmpty()) return null;
-        DateTimeFormatter[] formats = {
-            DateTimeFormatter.ofPattern("dd/MM/yyyy"),
-            DateTimeFormatter.ofPattern("d/M/yyyy"),
-            DateTimeFormatter.ofPattern("yyyy-MM-dd")
-        };
-        for (DateTimeFormatter fmt : formats) {
-            try {
-                return LocalDate.parse(s, fmt);
-            } catch (DateTimeParseException ignored) {
-            }
+    // Hàm hỗ trợ: Chuyển chữ "dd/MM/yyyy" người dùng nhập thành kiểu ngày LocalDate
+    private LocalDate chuyenSangNgay(String text, String tenO) {
+        String s = text.trim();
+        if (s.isEmpty()) {
+            return null; // Nếu bỏ trống thì không lọc theo ngày đó
         }
-        throw new IllegalArgumentException(fieldName + " không hợp lệ. Hãy nhập dạng dd/MM/yyyy (VD: 10/12/2026).");
+        try {
+            DateTimeFormatter dinhDang = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            return LocalDate.parse(s, dinhDang);
+        } catch (Exception e) {
+            throw new IllegalArgumentException(tenO + " phải nhập đúng dạng dd/MM/yyyy (VD: 10/12/2026)");
+        }
     }
 
+    // Hàm 2: Lọc hóa đơn theo điều kiện và hiển thị lên bảng trên
     private void timKiem() {
         try {
-            LocalDate from = parseDate(txtTuNgay.getText(), "Từ ngày");
-            LocalDate to = parseDate(txtDenNgay.getText(), "Đến ngày");
-            if (from != null && to != null && from.isAfter(to)) {
-                throw new IllegalArgumentException("Từ ngày không được lớn hơn Đến ngày.");
+            // Bước 1: Lấy điều kiện lọc từ giao diện
+            LocalDate tuNgay = chuyenSangNgay(txtTuNgay.getText(), "Từ ngày");
+            LocalDate denNgay = chuyenSangNgay(txtDenNgay.getText(), "Đến ngày");
+
+            Integer maBan = null;
+            if (cboBan.getSelectedIndex() > 0) {
+                maBan = dsBan.get(cboBan.getSelectedIndex() - 1).getId();
             }
 
-            Integer tableId = null;
-            Object selectedBan = cboBan.getSelectedItem();
-            if (selectedBan instanceof DiningTable) {
-                tableId = ((DiningTable) selectedBan).getId();
+            String trangThai = null;
+            if (cboTrangThai.getSelectedIndex() > 0) {
+                trangThai = cboTrangThai.getSelectedItem().toString();
             }
 
-            String status = cboTrangThai.getSelectedIndex() <= 0 ? null : (String) cboTrangThai.getSelectedItem();
-            String staff = txtThuNgan.getText();
+            String nhanVien = txtNhanVien.getText();
 
-            dsHoaDon = orderManager.search(from, to, tableId, status, staff);
+            // Bước 2: Gọi OrderManager truy vấn CSDL
+            dsHoaDon = orderManager.search(tuNgay, denNgay, maBan, trangThai, nhanVien);
+
+            // Bước 3: Xóa bảng cũ và đổ dữ liệu mới vào bảng tblHoaDon
             modelHoaDon.setRowCount(0);
             modelChiTiet.setRowCount(0);
-            hoaDonDangChon = null;
-            lblTieuDeChiTiet.setText("Chọn một hóa đơn bên trái để xem chi tiết");
 
-            long doanhThu = 0;
-            for (Order o : dsHoaDon) {
+            for (Order hd : dsHoaDon) {
                 modelHoaDon.addRow(new Object[]{
-                    o.getId(),
-                    o.getTableName(),
-                    o.getUserName(),
-                    o.getCreatedAt() == null ? "" : UiUtil.format(o.getCreatedAt()),
-                    o.getPaidAt() == null ? "-" : UiUtil.format(o.getPaidAt()),
-                    o.getDiscount(),
-                    UiUtil.money(o.getTotal()),
-                    o.getStatus()
+                    hd.getId(),
+                    hd.getTableName(),
+                    hd.getUserName(),
+                    hd.getCreatedAt() == null ? "" : UiUtil.format(hd.getCreatedAt()),
+                    hd.getPaidAt() == null ? "-" : UiUtil.format(hd.getPaidAt()),
+                    hd.getDiscount(),
+                    UiUtil.money(hd.getTotal()),
+                    hd.getStatus()
                 });
-                if ("Đã thanh toán".equalsIgnoreCase(o.getStatus())) {
-                    doanhThu += o.getTotal();
-                }
             }
-
-            lblTongHoaDon.setText("Tổng số hóa đơn: " + dsHoaDon.size());
-            lblTongDoanhThu.setText("Doanh thu đã thanh toán: " + UiUtil.money(doanhThu));
         } catch (Exception ex) {
             UiUtil.showError(this, ex);
         }
     }
 
+    // Hàm 3: Khi bấm vào 1 hóa đơn ở bảng trên -> hiện các món của hóa đơn đó ở bảng dưới
     private void chonHoaDon() {
-        int row = tblHoaDon.getSelectedRow();
-        if (row < 0 || row >= dsHoaDon.size()) return;
-        hoaDonDangChon = dsHoaDon.get(row);
-        lblTieuDeChiTiet.setText("Chi tiết HĐ #" + hoaDonDangChon.getId()
-                + " - " + hoaDonDangChon.getTableName()
-                + " (" + hoaDonDangChon.getStatus() + ")");
-        try {
-            dsChiTiet = orderManager.getItems(hoaDonDangChon.getId());
-            modelChiTiet.setRowCount(0);
-            int stt = 1;
-            for (OrderItem i : dsChiTiet) {
-                modelChiTiet.addRow(new Object[]{
-                    stt++,
-                    i.getDishName(),
-                    i.getQuantity(),
-                    UiUtil.money(i.getUnitPrice()),
-                    UiUtil.money(i.getAmount())
-                });
-            }
-        } catch (Exception ex) {
-            UiUtil.showError(this, ex);
-        }
-    }
-
-    private void inLaiHoaDon() {
-        if (hoaDonDangChon == null) {
-            UiUtil.warn(this, "Hãy chọn một hóa đơn trong danh sách trước.");
+        int dongChon = tblHoaDon.getSelectedRow();
+        if (dongChon < 0) {
             return;
         }
-        long tamTinh = OrderManager.subtotal(dsChiTiet);
-        StringBuilder sb = new StringBuilder();
-        sb.append("          HÓA ĐƠN THANH TOÁN\n");
-        sb.append("HĐ số   : ").append(hoaDonDangChon.getId()).append("\n");
-        sb.append("Bàn     : ").append(hoaDonDangChon.getTableName()).append("\n");
-        sb.append("Vào     : ").append(hoaDonDangChon.getCreatedAt() == null ? "" : UiUtil.format(hoaDonDangChon.getCreatedAt())).append("\n");
-        sb.append("Ra      : ").append(hoaDonDangChon.getPaidAt() == null ? "Chưa thanh toán" : UiUtil.format(hoaDonDangChon.getPaidAt())).append("\n");
-        sb.append("Thu ngân: ").append(hoaDonDangChon.getUserName()).append("\n");
-        sb.append("Trạng thái: ").append(hoaDonDangChon.getStatus()).append("\n");
-        sb.append("----------------------------------------\n");
-        for (OrderItem i : dsChiTiet) {
-            String ten = i.getDishName().length() <= 22 ? i.getDishName() : i.getDishName().substring(0, 21) + ".";
-            sb.append(String.format("%-22s x%-3d %12s%n", ten, i.getQuantity(), UiUtil.money(i.getAmount())));
-        }
-        sb.append("----------------------------------------\n");
-        sb.append(String.format("%-26s %13s%n", "Tạm tính:", UiUtil.money(tamTinh)));
-        sb.append(String.format("%-26s %12s%%%n", "Giảm giá:", hoaDonDangChon.getDiscount()));
-        sb.append(String.format("%-26s %13s%n", "TỔNG CỘNG:", UiUtil.money(hoaDonDangChon.getTotal())));
-        sb.append("\n        Cảm ơn quý khách, hẹn gặp lại!\n");
+        try {
+            Order hdDangChon = dsHoaDon.get(dongChon);
+            List<OrderItem> dsMon = orderManager.getItems(hdDangChon.getId());
 
-        JTextArea txa = new JTextArea(sb.toString());
-        txa.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
-        txa.setEditable(false);
-        JOptionPane.showMessageDialog(this, new JScrollPane(txa),
-                "Hóa đơn #" + hoaDonDangChon.getId(), JOptionPane.INFORMATION_MESSAGE);
+            modelChiTiet.setRowCount(0);
+            for (OrderItem mon : dsMon) {
+                modelChiTiet.addRow(new Object[]{
+                    mon.getDishName(),
+                    mon.getQuantity(),
+                    UiUtil.money(mon.getUnitPrice()),
+                    UiUtil.money(mon.getAmount())
+                });
+            }
+        } catch (Exception ex) {
+            UiUtil.showError(this, ex);
+        }
     }
+
+    // Hàm 4: Xuất danh sách hóa đơn đang hiển thị ra file CSV (mở bằng Excel)
+    private void xuatExcel() {
+        if (dsHoaDon.isEmpty()) {
+            UiUtil.warn(this, "Không có dữ liệu hóa đơn để xuất.");
+            return;
+        }
+        JFileChooser chonFile = new JFileChooser();
+        chonFile.setSelectedFile(new File("DanhSachHoaDon.csv"));
+
+        if (chonFile.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try (PrintWriter out = new PrintWriter(chonFile.getSelectedFile(), StandardCharsets.UTF_8)) {
+                out.write('\ufeff'); // Giúp Excel đọc tiếng Việt có dấu không bị lỗi font
+                out.println("Số HĐ,Bàn,Nhân viên,Giờ vào,Giờ thanh toán,Giảm (%),Tổng tiền,Trạng thái");
+
+                for (Order hd : dsHoaDon) {
+                    out.println(hd.getId() + ","
+                            + hd.getTableName() + ","
+                            + hd.getUserName() + ","
+                            + (hd.getCreatedAt() == null ? "" : UiUtil.format(hd.getCreatedAt())) + ","
+                            + (hd.getPaidAt() == null ? "" : UiUtil.format(hd.getPaidAt())) + ","
+                            + hd.getDiscount() + ","
+                            + hd.getTotal() + ","
+                            + hd.getStatus());
+                }
+                UiUtil.info(this, "Xuất file Excel (CSV) thành công!");
+            } catch (Exception ex) {
+                UiUtil.showError(this, ex);
+            }
+        }
+    }
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        pnlTraCuu = new javax.swing.JPanel();
+        jLabel1 = new javax.swing.JLabel();
+        jLabel2 = new javax.swing.JLabel();
+        txtTuNgay = new javax.swing.JTextField();
+        txtDenNgay = new javax.swing.JTextField();
+        jLabel3 = new javax.swing.JLabel();
+        jLabel4 = new javax.swing.JLabel();
+        cboBan = new javax.swing.JComboBox<>();
+        cboTrangThai = new javax.swing.JComboBox<>();
+        jLabel5 = new javax.swing.JLabel();
+        btnTimKiem = new javax.swing.JButton();
+        btnXuatExcel = new javax.swing.JButton();
+        txtNhanVien = new javax.swing.JTextField();
+        pnlDanhSach = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tblHoaDon = new javax.swing.JTable();
+        pnlChiTiet = new javax.swing.JPanel();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        tblChiTiet = new javax.swing.JTable();
+
+        setPreferredSize(new java.awt.Dimension(1150, 620));
+        setLayout(new java.awt.BorderLayout());
+
+        pnlTraCuu.setBorder(javax.swing.BorderFactory.createTitledBorder("Tra cứu hóa đơn"));
+
+        jLabel1.setText("Từ ngày (dd/MM/yyyy):");
+
+        jLabel2.setText("Đến ngày:");
+
+        txtDenNgay.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtDenNgayActionPerformed(evt);
+            }
+        });
+
+        jLabel3.setText("Bàn:");
+
+        jLabel4.setText("Trạng thái:");
+
+        cboBan.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cboBanActionPerformed(evt);
+            }
+        });
+
+        jLabel5.setText("Nhân viên:");
+
+        btnTimKiem.setText("Tìm kiếm");
+        btnTimKiem.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTimKiemActionPerformed(evt);
+            }
+        });
+
+        btnXuatExcel.setText("Xuất Excel");
+        btnXuatExcel.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnXuatExcelActionPerformed(evt);
+            }
+        });
+
+        javax.swing.GroupLayout pnlTraCuuLayout = new javax.swing.GroupLayout(pnlTraCuu);
+        pnlTraCuu.setLayout(pnlTraCuuLayout);
+        pnlTraCuuLayout.setHorizontalGroup(
+            pnlTraCuuLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlTraCuuLayout.createSequentialGroup()
+                .addGap(34, 34, 34)
+                .addGroup(pnlTraCuuLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlTraCuuLayout.createSequentialGroup()
+                        .addComponent(jLabel5)
+                        .addGap(18, 18, 18)
+                        .addComponent(txtNhanVien, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(pnlTraCuuLayout.createSequentialGroup()
+                        .addComponent(jLabel1)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addComponent(txtTuNgay, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addGroup(pnlTraCuuLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlTraCuuLayout.createSequentialGroup()
+                        .addGap(29, 29, 29)
+                        .addComponent(jLabel2)
+                        .addGap(17, 17, 17)
+                        .addComponent(txtDenNgay, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)
+                        .addComponent(jLabel3)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(cboBan, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)
+                        .addComponent(jLabel4)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(cboTrangThai, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(pnlTraCuuLayout.createSequentialGroup()
+                        .addGap(65, 65, 65)
+                        .addComponent(btnTimKiem)
+                        .addGap(52, 52, 52)
+                        .addComponent(btnXuatExcel)))
+                .addContainerGap(25, Short.MAX_VALUE))
+        );
+        pnlTraCuuLayout.setVerticalGroup(
+            pnlTraCuuLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlTraCuuLayout.createSequentialGroup()
+                .addGap(18, 18, 18)
+                .addGroup(pnlTraCuuLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel1)
+                    .addComponent(jLabel2)
+                    .addComponent(txtTuNgay, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(txtDenNgay, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel3)
+                    .addComponent(cboBan, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel4)
+                    .addComponent(cboTrangThai, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addGroup(pnlTraCuuLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel5)
+                    .addComponent(btnTimKiem)
+                    .addComponent(btnXuatExcel)
+                    .addComponent(txtNhanVien, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(29, Short.MAX_VALUE))
+        );
+
+        add(pnlTraCuu, java.awt.BorderLayout.NORTH);
+
+        pnlDanhSach.setBorder(javax.swing.BorderFactory.createTitledBorder("Danh sách hóa đơn"));
+        pnlDanhSach.setPreferredSize(new java.awt.Dimension(1150, 620));
+        pnlDanhSach.setRequestFocusEnabled(false);
+        pnlDanhSach.setLayout(new java.awt.BorderLayout());
+
+        tblHoaDon.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Số HĐ", "Bàn", "Nhân viên", "Giờ vào", "Giờ thanh toán", "Giảm (%)", "Tổng tiền", "Trạng thái"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, true, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        tblHoaDon.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblHoaDonMouseClicked(evt);
+            }
+        });
+        jScrollPane1.setViewportView(tblHoaDon);
+
+        pnlDanhSach.add(jScrollPane1, java.awt.BorderLayout.CENTER);
+
+        add(pnlDanhSach, java.awt.BorderLayout.CENTER);
+
+        pnlChiTiet.setBorder(javax.swing.BorderFactory.createTitledBorder("Chi tiết hóa đơn"));
+        pnlChiTiet.setPreferredSize(new java.awt.Dimension(1150, 190));
+        pnlChiTiet.setLayout(new java.awt.BorderLayout());
+
+        tblChiTiet.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Tên món", "Số lượng", "Đơn giá", "Thành tiền"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        jScrollPane2.setViewportView(tblChiTiet);
+
+        pnlChiTiet.add(jScrollPane2, java.awt.BorderLayout.CENTER);
+
+        add(pnlChiTiet, java.awt.BorderLayout.SOUTH);
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void txtDenNgayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtDenNgayActionPerformed
+        // TODO add your handling code here:
+        timKiem();
+    }//GEN-LAST:event_txtDenNgayActionPerformed
+
+    private void cboBanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cboBanActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_cboBanActionPerformed
+
+    private void btnTimKiemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTimKiemActionPerformed
+        // TODO add your handling code here:
+        timKiem();
+    }//GEN-LAST:event_btnTimKiemActionPerformed
+
+    private void btnXuatExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnXuatExcelActionPerformed
+        // TODO add your handling code here:
+        xuatExcel();
+    }//GEN-LAST:event_btnXuatExcelActionPerformed
+
+    private void tblHoaDonMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblHoaDonMouseClicked
+        // TODO add your handling code here:
+        chonHoaDon();
+    }//GEN-LAST:event_tblHoaDonMouseClicked
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnTimKiem;
+    private javax.swing.JButton btnXuatExcel;
+    private javax.swing.JComboBox<String> cboBan;
+    private javax.swing.JComboBox<String> cboTrangThai;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
+    private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabel5;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JPanel pnlChiTiet;
+    private javax.swing.JPanel pnlDanhSach;
+    private javax.swing.JPanel pnlTraCuu;
+    private javax.swing.JTable tblChiTiet;
+    private javax.swing.JTable tblHoaDon;
+    private javax.swing.JTextField txtDenNgay;
+    private javax.swing.JTextField txtNhanVien;
+    private javax.swing.JTextField txtTuNgay;
+    // End of variables declaration//GEN-END:variables
 }

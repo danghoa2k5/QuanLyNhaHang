@@ -17,6 +17,8 @@ public class MainFrame extends javax.swing.JFrame {
     private DishPanel dishPanel;
     private OrderPanel orderPanel;
     private InvoiceHistoryPanel invoicePanel;
+    private ReportPanel reportPanel;
+
 
     // Cac phan sau khai bao them cac man hinh o day, VD: private CategoryPanel categoryPanel;
 
@@ -32,40 +34,36 @@ public class MainFrame extends javax.swing.JFrame {
 
         // (Phan 6, 7) Tab dung chung cho ca ADMIN va STAFF se them o day
 
+        // 1. Các tab dùng chung cho cả ADMIN và STAFF (Phần 6, 7)
+        orderPanel = new OrderPanel(user);
+        tabChinh.addTab("Sơ đồ bàn & Gọi món", orderPanel);
+
+        invoicePanel = new InvoiceHistoryPanel();
+        tabChinh.addTab("Lịch sử hóa đơn", invoicePanel);
+
+        // 2. Các tab chỉ dành cho ADMIN (Phần 3, 4, 8)
         if (user.isAdmin()) {
-            orderPanel = new OrderPanel(user);
-            tabChinh.addTab("Sơ đồ bàn & Gọi món", orderPanel);
             categoryPanel = new CategoryPanel();
             tabChinh.addTab("Danh mục món", categoryPanel);
+
             dishPanel = new DishPanel();
             tabChinh.addTab("Quản lý món", dishPanel);
-            // (Phan 3, 4, 5, 8) Tab chi danh cho ADMIN se them o day
+
+            reportPanel = new ReportPanel(); // Hoặc đổi thành StatisticPanel nếu dùng file có sẵn
+            tabChinh.addTab("Thống kê & Biểu đồ", reportPanel);
         } else {
-            // Nhan vien khong duoc vao menu Quan ly va Bao cao
-            mnuQuanLy.setVisible(false);
-            mnuBaoCao.setVisible(false);
-        }
-             // (Phan 6, 7) Tab dung chung cho ca ADMIN va STAFF
-            orderPanel = new OrderPanel(user);
-            tabChinh.addTab("Sơ đồ bàn & Gọi món", orderPanel);
-            invoicePanel = new InvoiceHistoryPanel();
-            tabChinh.addTab("Lịch sử hóa đơn", invoicePanel);
-
-          if (user.isAdmin()) {
-            categoryPanel = new CategoryPanel();
-            tabChinh.addTab("Danh mục món", categoryPanel);
-            dishPanel = new DishPanel();
-            tabChinh.addTab("Quản lý món", dishPanel);
-        }
-          else {
-            // Nhan vien khong duoc vao menu Quan ly va Bao cao
+            // Nhân viên không được vào menu Quản lý và Báo cáo
             mnuQuanLy.setVisible(false);
             mnuBaoCao.setVisible(false);
         }
 
-            tabChinh.addChangeListener(e -> lamMoiTab());
-            mniBanHang.addActionListener(e -> moTab(orderPanel));
-            mniHoaDon.addActionListener(e -> moTab(invoicePanel));
+        // 3. Sự kiện chuyển tab và bấm menu
+        tabChinh.addChangeListener(e -> lamMoiTab());
+        mniBanHang.addActionListener(e -> moTab(orderPanel));
+        mniHoaDon.addActionListener(e -> moTab(invoicePanel));
+        mniThongKe.addActionListener(e -> moTab(reportPanel));
+
+
 
         setSize(1200, 720);
         setLocationRelativeTo(null);
@@ -79,6 +77,8 @@ public class MainFrame extends javax.swing.JFrame {
         if (c == dishPanel) dishPanel.loadData();
         if (c == orderPanel) orderPanel.loadData();
         if (c == invoicePanel) invoicePanel.loadData();
+        
+
 
         // Cac phan sau them: if (c == categoryPanel) categoryPanel.loadData();
     }
@@ -139,11 +139,11 @@ public class MainFrame extends javax.swing.JFrame {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("Quản lý Nhà hàng");
-        getContentPane().add(tabChinh, java.awt.BorderLayout.LINE_END);
+        getContentPane().add(tabChinh, java.awt.BorderLayout.CENTER);
 
         lblTrangThai.setBackground(new java.awt.Color(111, 78, 55));
         lblTrangThai.setOpaque(true);
-        getContentPane().add(lblTrangThai, java.awt.BorderLayout.CENTER);
+        getContentPane().add(lblTrangThai, java.awt.BorderLayout.SOUTH);
 
         mnuHeThong.setText("Hệ thống");
 

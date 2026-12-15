@@ -19,6 +19,7 @@ public class Dish {
     private String categoryName;
     private long price;
     private String status;
+    private String image;
 
     public Dish(int id, String code, String name, int categoryId, String categoryName, long price, String status) {
         this.id = id;
@@ -43,6 +44,8 @@ public class Dish {
     public void setPrice(long price) { this.price = price; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getImage(){return image;}
+    public void setImage(String image){this.image=image;}
 
     /** Chuyển mã trạng thái sang chữ tiếng Việt để hiển thị. */
     public String getStatusText() { return DANG_BAN.equals(status) ? "Đang bán" : "Ngừng bán"; }
