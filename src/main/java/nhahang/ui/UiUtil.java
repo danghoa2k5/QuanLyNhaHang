@@ -4,8 +4,8 @@
  */
 package nhahang.ui;
 
-import java.awt.Color;
-import java.awt.Component;
+import java.awt.Color;//tạo mã màu RGB chuẩn cho hệ thống.
+import java.awt.Component;// lớp cha của mọi thành phần giao diện swing.
 import java.io.File;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
-import javax.swing.JTable;
+import javax.swing.JTable;//hàm tiện ích dùng chung có thể nhận trưc tiếp bất kỳ bảng nào 
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -23,44 +23,40 @@ import javax.swing.table.DefaultTableCellRenderer;
 import nhahang.db.DatabaseConnection;
 import nhahang.util.ExportUtil;
 
-/**
- * Cac ham tien ich dung chung cho giao dien: mau sac, dinh dang tien/ngay,
- * hien thi thong bao loi / xac nhan bang JOptionPane, xuat Excel.
- */
-public final class UiUtil {
-    public static final Color PRIMARY = new Color(111, 78, 55);   // nau ca phe
-    public static final Color FREE = new Color(76, 175, 80);      // ban trong
-    public static final Color BUSY = new Color(229, 57, 53);      // ban co khach
-    public static final Color SELECTED = new Color(255, 193, 7);  // ban dang chon
 
+public final class UiUtil {
+    public static final Color PRIMARY = new Color(111, 78, 55);   // nâu cà phê
+    public static final Color FREE = new Color(76, 175, 80);      // bàn trống (xanh lá )
+    public static final Color BUSY = new Color(229, 57, 53);      // bàn có khách (đỏ)
+    public static final Color SELECTED = new Color(255, 193, 7);  // bàn đang chọn (vàng)
+
+    // mẫu định dạng ngày giờ và tiền(có dấu phẩy phân cách hàng nghìn)
     public static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     public static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DecimalFormat MONEY = new DecimalFormat("#,##0");
 
     private UiUtil() { }
 
-    /** Dinh dang so tien: 125000 -> "125,000 đ". */
-    public static String money(long amount) { return MONEY.format(amount) + " đ"; }
-
-    public static String format(LocalDateTime t) { return t == null ? "" : t.format(DATE_TIME_FMT); }
+    public static String money(long amount) { return MONEY.format(amount) + " đ"; }// biến 125000 thành 125,000 đ hiển thị gdien
+    
+    //nếu null thì trả về chuỗi rỗng chứ không lỗi.
+    public static String format(LocalDateTime t) { return t == null ? "" : t.format(DATE_TIME_FMT); }//
     public static String format(LocalDate d) { return d == null ? "" : d.format(DATE_FMT); }
 
-    /**
-     * Cai dat chung cho JTable: chi chon 1 dong, cac cot tien hien thi dang "xx,xxx đ".
-     * @param moneyColumns chi so cac cot tien
-     */
+    
     public static void setupTable(JTable t, int... moneyColumns) {
-        t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);// chỉ cho chọn 1 dòng tại 1 thời điểm trên bảng
         DefaultTableCellRenderer r = new DefaultTableCellRenderer() {
             @Override protected void setValue(Object v) {
-                setText(v instanceof Number ? money(((Number) v).longValue()) : (v == null ? "" : v.toString()));
+                setText(v instanceof Number ? money(((Number) v).longValue()) : (v == null ? "" : v.toString()));// Nếu ô chứa số thì định dạng thành tiền (125,000 đ), nếu rỗng thì để trống, ngược lại giữ nguyên chữ
+
             }
         };
         r.setHorizontalAlignment(SwingConstants.RIGHT);
         for (int c : moneyColumns) t.getColumnModel().getColumn(c).setCellRenderer(r);
     }
 
-    /** Chi so dong trong model cua dong dang chon (da tinh sap xep). -1 neu chua chon. */
+    
     public static int selectedModelRow(JTable t) {
         int v = t.getSelectedRow();
         return v < 0 ? -1 : t.convertRowIndexToModel(v);

@@ -24,7 +24,6 @@ import nhahang.service.TableManager;
 
 
 
-// --> XÓA TOÀN BỘ ĐOẠN BỊ LẶP NÀY (từ dòng "public class..." đầu tiên đến hết dấu "}" của constructor thứ nhất):
 public class InvoiceHistoryPanel extends javax.swing.JPanel {
 
     // 1. Khai báo các lớp xử lý dữ liệu (Service) và danh sách lưu tạm
@@ -56,7 +55,6 @@ public class InvoiceHistoryPanel extends javax.swing.JPanel {
 
         loadData();
     }
-// <--- DỪNG XÓA Ở ĐÂY (giữ lại dòng "public class InvoiceHistoryPanel..." thứ hai ngay bên dưới)
 
     
 
