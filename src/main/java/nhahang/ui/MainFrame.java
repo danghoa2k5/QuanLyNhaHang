@@ -265,7 +265,6 @@ public class MainFrame extends javax.swing.JFrame {
         // TODO add your handling code here:                                            
         UiUtil.info(this,
                 "PHẦN MỀM QUẢN LÝ NHÀ HÀNG / CÀ PHÊ\n\n"
-                + "• Phiên bản: 1.0\n"
                 + "• Công nghệ: Java Swing + MySQL (JDBC)\n"
                 + "• Chức năng chính: Quản lý danh mục, món ăn, sơ đồ bàn,\n"
                 + "  gọi món - thanh toán, lịch sử hóa đơn và thống kê doanh thu.");
