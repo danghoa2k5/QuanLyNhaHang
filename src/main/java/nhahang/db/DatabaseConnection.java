@@ -9,7 +9,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DatabaseConnection {
-    // ===== THONG TIN KET NOI (sua lai neu may ban khac) =====
+    //THONG TIN KET NOI (sua lai neu may ban khac) =====
     private static final String HOST = "localhost";
     private static final int PORT = 3306;
     private static final String DATABASE = "quanly_nhahang";
